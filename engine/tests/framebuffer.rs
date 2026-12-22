@@ -151,4 +151,60 @@ use vulpes_engine::rendering::{Color, Framebuffer};
             framebuffer.clear(Color::BLACK);
         }
     }
+
+    #[test]
+    fn test_draw_circle() {
+        let mut framebuffer = Framebuffer::new(20, 20);
+
+        for i in 0..6 {
+            match i {
+                0 => framebuffer.draw_circle(10, 10, 0, Color::GREEN),
+                1 => framebuffer.draw_circle(10, 10, 1, Color::GREEN),
+                2 => framebuffer.draw_circle(10, 10, 5, Color::GREEN),
+                3 => framebuffer.draw_circle(0, 0, 5, Color::GREEN),
+                4 => framebuffer.draw_circle(-3, 5, 5, Color::GREEN),
+                5 => framebuffer.draw_circle(50, 50, 5, Color::GREEN),
+                _ => return,
+            }
+
+            for y in 0..framebuffer.height() {
+                for x in 0..framebuffer.width() {
+                    let is_drawn = match i {
+                        0 => (x, y) == (10, 10),
+                        1 => matches!((x, y), (9, 10) | (10, 9) | (10, 11) | (11, 10)),
+                        2 => matches!((x, y), 
+                              (5, 8) | (5, 9)
+                            | (5, 10) | (5, 11) 
+                            | (6, 7) | (6, 13)
+                            | (7, 6) | (7, 14)
+                            | (8, 5) | (8, 15)
+                            | (9, 5) | (9, 15)
+                            | (10, 5) | (10, 15)
+                            | (11, 5) | (11, 15)
+                            | (12, 5) | (12, 15)
+                            | (13, 6) | (13, 14)
+                            | (14, 7) | (14, 13)
+                            | (15, 8) | (15, 9)
+                            | (15, 10) | (15, 11)
+                            | (15, 12) | (5, 12)
+                        ),
+                        3 => matches!((x, y),
+                            (0, 5) | (1, 5) | (2, 5) | (3, 4) | (4, 3) | (5, 0) | (5, 1) | (5, 2)
+                        ),
+                        4 => matches!((x, y),
+                            (0, 1) | (0, 9) | (1, 2) | (1, 8) | (2, 3) | (2, 4) | (2, 5) | (2, 6) | (2, 7)
+                        ),
+                        5 => false,
+                        _ => false,
+                    };
+
+                    let expected = if is_drawn { Color::GREEN } else { Color::BLACK };
+                    assert_eq!(
+                        framebuffer.get_pixel(x, y), Some(expected),
+                        "Échec au cas {} sur le pixel ({}, {})", i, x, y);
+                }
+            }
+            framebuffer.clear(Color::BLACK);
+        }
+    }
 }

@@ -26,6 +26,10 @@ impl Framebuffer {
         self.height
     }
 
+    fn get_index(&self, x: u32, y: u32) -> usize {
+        (y as usize) * (self.width() as usize) + (x as usize)
+    }
+
     pub fn set_pixel(&mut self, x: u32, y: u32, color: Color){
         if x < self.width() && y < self.height() {
             let index = self.get_index(x, y);
@@ -44,10 +48,6 @@ impl Framebuffer {
 
     pub fn clear(&mut self, color: Color) {
         self.pixels.fill(color);
-    }
-
-    fn get_index(&self, x: u32, y: u32) -> usize {
-        (y as usize) * (self.width() as usize) + (x as usize)
     }
 
     pub fn draw_rectangle(&mut self, x: u32, y: u32, width: u32, height: u32,  color: Color) {
@@ -122,6 +122,50 @@ impl Framebuffer {
                 err += delta_x;
                 y += step_y;
             }
+        }
+    }
+
+    pub fn draw_circle(&mut self, center_x: i32, center_y: i32, radius: u32, color: Color) {
+        if radius == 0 {
+            if center_x < 0 && center_y < 0 {
+                return;
+            }
+            self.set_pixel(center_x as u32, center_y as u32, color);
+            return;
+        }
+
+        let mut x = 0;
+        let mut y = radius as i32;
+        let mut p = 1 - radius as i32;
+
+        while x <= y {
+            self.draw_circle_point(center_x, center_y, x, y, color);
+
+            if p >= 0 {
+                y -= 1;
+                p += 2*(x-y) + 5;
+            } else {
+                p += 2*x + 3;
+            }
+            x += 1;
+        }
+    }
+
+    pub fn draw_circle_point(&mut self, center_x: i32, center_y: i32, x: i32, y: i32, color: Color) {
+        for i in 0..4 {
+            let symb0 = match i {
+                0|2 => 1,
+                1|3 => -1,
+                _ => 0,
+            };
+            let symb1 = match i {
+                0|1 => 1,
+                2|3 => -1,
+                _ => 0,
+            };
+
+            self.set_pixel((center_x + (x*symb0)) as u32, (center_y + (y*symb1)) as u32, color);
+            self.set_pixel((center_x + (y*symb0)) as u32, (center_y + (x*symb1)) as u32, color);
         }
     }
 }
