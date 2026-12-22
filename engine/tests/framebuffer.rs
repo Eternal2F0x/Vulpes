@@ -207,4 +207,74 @@ use vulpes_engine::rendering::{Color, Framebuffer};
             framebuffer.clear(Color::BLACK);
         }
     }
+
+    
+    #[test]
+    fn test_draw_triangle() {
+        let mut framebuffer = Framebuffer::new(10, 10);
+
+        for i in 0..6 {
+            match i {
+                0 => framebuffer.draw_triangle(4, 2, 2, 6, 6, 6, Color::YELLOW),
+                1 => framebuffer.draw_triangle(2, 2, 6, 2, 4, 6, Color::YELLOW),
+                2 => framebuffer.draw_triangle(2, 5, 5, 2, 8, 7, Color::YELLOW),
+                3 => framebuffer.draw_triangle(2, 4, 7, 4, 5, 4, Color::YELLOW),
+                4 => framebuffer.draw_triangle(-2, -2, 4, 2, 1, 5, Color::YELLOW),
+                5 => framebuffer.draw_triangle(-5, -5, -2, -8, -8, -2, Color::YELLOW),
+                _ => return,
+            }
+
+            for y in 0..framebuffer.height() {
+                for x in 0..framebuffer.width() {
+                    let is_drawn = match i {
+                        0 => match y {
+                            2 => x == 4,
+                            3 => (3..=5).contains(&x),
+                            4 => (3..=5).contains(&x),
+                            5 => (2..=6).contains(&x),
+                            6 => (2..=6).contains(&x),
+                            _ => false,
+                        },
+                        1 => match y {
+                            2 => (2..=6).contains(&x),
+                            3 => (2..=6).contains(&x),
+                            4 => (3..=5).contains(&x),
+                            5 => (3..=5).contains(&x),
+                            6 => x == 4,
+                            _ => false,
+                        },
+                        2 => match y {
+                            2 => x == 5,
+                            3 => (4..=6).contains(&x),
+                            4 => (3..=7).contains(&x),
+                            5 => (2..=7).contains(&x),
+                            6 => (5..=8).contains(&x),
+                            7 => x == 8,
+                            _ => false,
+                        },
+                        3 => y == 4 && (2..=7).contains(&x),
+                        4 => match y {
+                            0 => (0..=1).contains(&x),
+                            1 => (0..=3).contains(&x),
+                            2 => (0..=4).contains(&x),
+                            3 => (0..=3).contains(&x),
+                            4 => (0..=2).contains(&x),
+                            5 => x == 1,
+                            _ => false,
+                        },
+                        5 => false,
+                        _ => false,
+                    };
+
+                    let expected = if is_drawn {Color::YELLOW} else {Color::BLACK};
+
+                    assert_eq!(framebuffer.get_pixel(x, y), Some(expected),
+                        "Échec au cas {} sur le pixel ({}, {})", i, x, y);
+                }
+            }
+
+            framebuffer.clear(Color::BLACK);
+        }
+    }
+
 }

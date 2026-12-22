@@ -168,4 +168,68 @@ impl Framebuffer {
             self.set_pixel((center_x + (y*symb0)) as u32, (center_y + (x*symb1)) as u32, color);
         }
     }
+
+    pub fn draw_triangle_outline(&mut self, x0: i32, y0: i32, x1: i32, y1: i32, x2: i32, y2: i32, color: Color) {
+        self.draw_line(x0, y0, x1, y1, color);
+        self.draw_line(x1, y1, x2, y2, color);
+        self.draw_line(x2, y2, x0, y0, color);
+    }
+
+    
+    pub fn draw_triangle(&mut self, x0: i32, y0: i32, x1: i32, y1: i32, x2: i32, y2: i32, color: Color) {
+        let mut top = (x0 as f32, y0);
+        let mut middle = (x1 as f32, y1);
+        let mut bottom = (x2 as f32, y2);
+
+        if top.1 > middle.1 {
+            std::mem::swap(&mut top, &mut middle);
+        }
+
+        if middle.1 > bottom.1 {
+            std::mem::swap(&mut middle, &mut bottom);
+        }
+
+        if top.1 > middle.1 {
+            std::mem::swap(&mut top, &mut middle);
+        }
+
+        if top.1 == bottom.1 {
+            let left = top.0.min(middle.0).min(bottom.0).floor() as i32;
+            let right = top.0.max(middle.0).max(bottom.0).ceil() as i32;
+            self.draw_line(left, top.1, right, top.1, color);
+            return;
+        }
+
+        let long_slope = (bottom.0 - top.0) / (bottom.1 - top.1) as f32;
+        let upper_slope = if middle.1 != top.1 { (middle.0 - top.0) / (middle.1 - top.1) as f32 } else { 0.0 };
+        let lower_slope = if bottom.1 != middle.1 { (bottom.0 - middle.0) / (bottom.1 - middle.1) as f32 } else { 0.0 };
+
+        let long_x_at_middle = top.0 + long_slope * (middle.1 - top.1) as f32;
+
+        let mut long_x = top.0;
+        let mut short_x = top.0;
+
+        for y in top.1..=middle.1 {
+            let left = long_x.min(short_x).floor() as i32;
+            let right = long_x.max(short_x).ceil() as i32;
+
+            self.draw_line(left, y, right, y, color);
+
+            long_x += long_slope;
+            short_x += upper_slope;
+        }
+
+        let mut long_second_x = long_x_at_middle;
+        let mut short_second_x = middle.0;
+
+        for y in middle.1..=bottom.1 {
+            let left = long_second_x.min(short_second_x).floor() as i32;
+            let right = long_second_x.max(short_second_x).ceil() as i32;
+
+            self.draw_line(left, y, right, y, color);
+
+            long_second_x += long_slope;
+            short_second_x += lower_slope;
+        }
+    }
 }
