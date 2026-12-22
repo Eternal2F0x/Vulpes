@@ -1,0 +1,127 @@
+use super::Color;
+
+pub struct Framebuffer {
+    width: u32,
+    height: u32,
+    pixels: Vec<Color>,
+}
+
+impl Framebuffer {
+
+    pub fn new(width: u32, height: u32) -> Self {
+        let size = (width as usize) * (height as usize);
+
+        Self {
+            width,
+            height,
+            pixels: vec![Color::BLACK; size],
+        }
+    }
+
+    pub fn width(&self) -> u32{
+        self.width
+    }
+
+    pub fn height(&self) -> u32 {
+        self.height
+    }
+
+    pub fn set_pixel(&mut self, x: u32, y: u32, color: Color){
+        if x < self.width() && y < self.height() {
+            let index = self.get_index(x, y);
+            self.pixels[index] = color; 
+        }
+    }
+
+    pub fn get_pixel(&self, x: u32, y: u32) -> Option<Color> {
+        if x < self.width() && y < self.height() {
+            let index = self.get_index(x, y);
+            Some(self.pixels[index])
+        } else {
+            None
+        }
+    }
+
+    pub fn clear(&mut self, color: Color) {
+        self.pixels.fill(color);
+    }
+
+    fn get_index(&self, x: u32, y: u32) -> usize {
+        (y as usize) * (self.width() as usize) + (x as usize)
+    }
+
+    pub fn draw_rectangle(&mut self, x: u32, y: u32, width: u32, height: u32,  color: Color) {
+        let x_start = x as u64;
+        let y_start = y as u64;
+        let x_end = (x_start + width as u64).min(self.width() as u64);
+        let y_end = (y_start + height as u64).min(self.height() as u64);
+
+        if x_start >= self.width() as u64 
+            || y_start >= self.height() as u64
+            || x_start >= x_end as u64
+            || y_start >= y_end as u64 {
+                
+            return;
+        }
+
+        for py in y_start..y_end {
+            for px in x_start..x_end {
+                self.set_pixel(px as u32, py as u32, color);
+            }
+        }
+    }
+
+    pub fn draw_line(&mut self, x0: i32, y0: i32, x1: i32, y1: i32, color: Color) {
+        if (x0 < 0 && x1 < 0) || (x0 >= self.width() as i32 && x1 >= self.width() as i32) ||
+            (y0 < 0 && y1 < 0) || (y0 >= self.height() as i32 && y1 >= self.height() as i32) {
+                
+            return;
+        }
+
+        if x0 == x1 {
+            let y_start = y0.min(y1).max(0);
+            let y_end = y0.max(y1).min(self.height() as i32 - 1);
+            for y in y_start..=y_end {
+                self.set_pixel(x0 as u32, y as u32, color);
+            }
+            return;
+        }
+
+        if y0 == y1 {
+            let x_start = x0.min(x1).max(0);
+            let x_end = x0.max(x1).min(self.width() as i32 - 1);
+            for x in x_start..=x_end {
+                self.set_pixel(x as u32, y0 as u32, color);
+            }
+            return;
+        }
+
+        let delta_x = (x1 as i64 - x0 as i64).abs();
+        let delta_y = -(y1 as i64 - y0 as i64).abs();
+        let step_x = if x0 < x1 { 1 } else { -1 };
+        let step_y = if y0 < y1 { 1 } else { -1 };
+        let mut err = delta_x + delta_y;
+        let mut x = x0 as i64;
+        let mut y = y0 as i64;
+
+        loop {
+            if x >= 0 && x < self.width() as i64 && y >= 0 && y < self.height() as i64 {
+                self.set_pixel(x as u32, y as u32, color);
+            }
+
+            if x == x1 as i64 && y == y1 as i64 {
+                break;
+            }
+
+            let e2 = 2 * err;
+            if e2 >= delta_y {
+                err += delta_y;
+                x += step_x;
+            }
+            if e2 <= delta_x {
+                err += delta_x;
+                y += step_y;
+            }
+        }
+    }
+}

@@ -1,0 +1,154 @@
+#[cfg(test)]
+mod tests {
+
+use vulpes_engine::rendering::{Color, Framebuffer};
+
+    #[test]
+    fn test_framebuffer_creation() {
+        let framebuffer = Framebuffer::new(10, 10);
+
+        assert_eq!(framebuffer.width(), 10);
+        assert_eq!(framebuffer.height(), 10);
+    }
+
+    #[test]
+    fn test_framebuffer_draw_rectangle() {
+        let mut framebuffer = Framebuffer::new(10, 10);
+
+        for i in 0..6 {
+            match i {
+                0 => framebuffer.draw_rectangle(2, 1, 3, 2, Color::RED),
+                1 => framebuffer.draw_rectangle(3, 3, 10, 10, Color::RED),
+                2 => framebuffer.draw_rectangle(10, 10, 5, 5, Color::RED),
+                3 => framebuffer.draw_rectangle(2, 2, 0, 5, Color::RED),
+                4 => framebuffer.draw_rectangle(2, 2, 5, 0, Color::RED),
+                5 => framebuffer.draw_rectangle(0, 0, 20, 10, Color::RED),
+                _ => return,
+            }
+
+            for y in 0..framebuffer.height(){
+                for x in 0..framebuffer.width() {
+                    match i {
+                        0 => {
+                            let expected = if (2..5).contains(&x) && (1..3).contains(&y)  {Color::RED} else {Color::BLACK};
+                            assert_eq!(framebuffer.get_pixel(x, y), Some(expected));
+                        }
+                        1 => {
+                            let expected = if x >= 3 && y >= 3 {Color::RED} else {Color::BLACK};
+                            assert_eq!(framebuffer.get_pixel(x, y), Some(expected));
+                        }
+                        2..=4 => {
+                            assert_eq!(framebuffer.get_pixel(x, y), Some(Color::BLACK));
+                        }
+                        5 => {
+                            assert_eq!(framebuffer.get_pixel(x, y), Some(Color::RED));
+                        }
+                        _ => return,
+                    }
+                }
+            }
+            framebuffer.clear(Color::BLACK);
+
+        }
+    }
+
+    #[test]
+    fn test_draw_line_classic() {
+        let mut framebuffer = Framebuffer::new(10, 10);
+
+        for i in 0..6{
+            match i {
+                0 => framebuffer.draw_line(4, 3, 4, 3, Color::BLUE),
+                1 => framebuffer.draw_line(4, 3, 4, 8, Color::BLUE),
+                2 => framebuffer.draw_line(3, 4, 8, 4, Color::BLUE),
+                3 => framebuffer.draw_line(-3, 3, 5, 3, Color::BLUE),
+                4 => framebuffer.draw_line(3, -3, 3, 5, Color::BLUE),
+                5 => framebuffer.draw_line(-3, -3, -1, -1, Color::BLUE),
+                _ => return,
+            }
+
+            for y in 0..framebuffer.height() {
+                for x in 0..framebuffer.width() {
+                    match i {
+                        0 => { 
+                            let expected = if x == 4 && y == 3 { Color::BLUE } else { Color::BLACK };
+                            assert_eq!(framebuffer.get_pixel(x, y), Some(expected), "1 seul pixel");
+                        }
+                        1 => {
+                            let expected = if (3..=8).contains(&y) && x == 4 { Color::BLUE } else { Color::BLACK };
+                            assert_eq!(framebuffer.get_pixel(x, y), Some(expected), "Ligne Verticale");
+                        }
+                        2 => {
+                            let expected = if (3..=8).contains(&x) && y == 4 { Color::BLUE } else { Color::BLACK };
+                            assert_eq!(framebuffer.get_pixel(x, y), Some(expected), "Ligne Horizontale");
+                        }
+                        3 => {
+                            let expected = if (0..=5).contains(&x) && y == 3{ Color::BLUE } else { Color::BLACK };
+                            assert_eq!(framebuffer.get_pixel(x, y), Some(expected), "Partie visible uniquement verticale");
+                        }
+                        4 => {
+                            let expected = if (0..=5).contains(&y) && x == 3 { Color::BLUE } else { Color::BLACK };
+                            assert_eq!(framebuffer.get_pixel(x, y), Some(expected), "Partie visible uniquement horizontale");
+                        }
+                        5 => {
+                            assert_eq!(framebuffer.get_pixel(x, y), Some(Color::BLACK), "Aucun pixel");
+                        }
+                        _ => return,
+                    }
+                }
+            }
+            framebuffer.clear(Color::BLACK);
+        }
+    }
+
+    #[test]
+    fn test_draw_line_diagonal() {
+        let mut framebuffer = Framebuffer::new(10, 10);
+
+        for i in 0..12 {
+            match i {
+                0 => framebuffer.draw_line(2, 2, 8, 5, Color::BLUE),
+                1 => framebuffer.draw_line(2, 2, 5, 8, Color::BLUE),
+                2 => framebuffer.draw_line(8, 2, 2, 8, Color::BLUE),
+                3 => framebuffer.draw_line(2, 8, 8, 2, Color::BLUE),
+                4 => framebuffer.draw_line(2, 2, 2, 8, Color::BLUE),
+                5 => framebuffer.draw_line(2, 2, 8, 2, Color::BLUE),
+                6 => framebuffer.draw_line(-5, 2, -5, 8, Color::BLUE),
+                7 => framebuffer.draw_line(2, -5, -5, 2, Color::BLUE),
+                8 => framebuffer.draw_line(-5, 2, 5, 8, Color::BLUE),
+                9 => framebuffer.draw_line(5, 2, 15, 8, Color::BLUE),
+                10 => framebuffer.draw_line(2, -5, 8, 5, Color::BLUE),
+                11 => framebuffer.draw_line(2, 5, 8, 15, Color::BLUE),
+                _ => return,
+            }
+
+            for y in 0..framebuffer.height() {
+                for x in 0..framebuffer.width() {
+                    let is_drawn = match i {
+                        0 => matches!((x, y), (2, 2) | (3, 3) | (4, 3) | (5, 4) | (6, 4) | (7, 5) | (8, 5)),
+                        1 => matches!((x, y), (2, 2) | (3, 3) | (3, 4) | (4, 5) | (4, 6) | (5, 7) | (5, 8)),
+                        2 => x + y == 10 && (2..=8).contains(&x),
+                        3 => x + y == 10 && (2..=8).contains(&x),
+                        4 => x == 2 && (2..=8).contains(&y),
+                        5 => y == 2 && (2..=8).contains(&x),
+                        6 => false,
+                        7 => false,
+                        8 => matches!((x, y), (0, 5) | (1, 6) | (2, 6) | (3, 7) | (4, 7) | (5, 8)),
+                        9 => matches!((x, y), (5, 2) | (6, 3) | (7, 3) | (8, 4) | (9, 4)),
+                        10 => matches!((x, y), (5, 0) | (6, 1) | (6, 2) | (7, 3) | (7, 4) | (8, 5)),
+                        11 => matches!((x, y), (2, 5) | (3, 6) | (3, 7) | (4, 8) | (4, 9)),
+                        _ => return,
+                    };
+
+                    let expected = if is_drawn { Color::BLUE } else { Color::BLACK };
+                    assert_eq!(
+                        framebuffer.get_pixel(x, y),
+                        Some(expected),
+                        "Échec au cas {} sur le pixel ({}, {})", i, x, y
+                    );
+                }
+            }
+            framebuffer.clear(Color::BLACK);
+        }
+    }
+}
