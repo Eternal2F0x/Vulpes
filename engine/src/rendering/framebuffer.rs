@@ -1,4 +1,4 @@
-use super::Color;
+use super::{Color, Image};
 
 pub struct Framebuffer {
     width: u32,
@@ -232,4 +232,38 @@ impl Framebuffer {
             short_second_x += lower_slope;
         }
     }
+
+    fn blend_channel(src: u8, dst: u8, alpha: u8) -> u8 {
+        ((src as u32 * alpha as u32 + dst as u32 * (255 - alpha) as u32) / 255) as u8
+    }
+
+    pub fn draw_image(&mut self, x: u32, y: u32, image: &Image) {
+        for dy in 0..image.height() {
+            for dx in 0..image.width() {
+                if let Some(color) = image.get_pixel(dx, dy) {
+                    if color.a == 0 {
+                        continue;
+                    }
+
+                    let Some(px) = x.checked_add(dx) else { continue; };
+                    let Some(py) = y.checked_add(dy) else { continue; };
+
+                    if color.a == 255 {
+                        self.set_pixel(px, py, color);
+                    } else {
+                        let Some(dst_color) = self.get_pixel(px, py) else { continue; };
+
+                        let r = Self::blend_channel(color.r, dst_color.r, color.a);
+                        let g = Self::blend_channel(color.g, dst_color.g, color.a);
+                        let b = Self::blend_channel(color.b, dst_color.b, color.a);
+
+                        let res_color = Color::new(r as u8, g as u8, b as u8, 255);
+                        self.set_pixel(px, py, res_color);
+                    }
+                }
+            }
+        }
+    }
+
+    
 }

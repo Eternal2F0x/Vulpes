@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests {
 
-use vulpes_engine::rendering::{Color, Framebuffer};
+use vulpes_engine::rendering::{Color, Framebuffer, Image};
 
     #[test]
     fn test_framebuffer_creation() {
@@ -208,7 +208,6 @@ use vulpes_engine::rendering::{Color, Framebuffer};
         }
     }
 
-    
     #[test]
     fn test_draw_triangle() {
         let mut framebuffer = Framebuffer::new(10, 10);
@@ -275,6 +274,44 @@ use vulpes_engine::rendering::{Color, Framebuffer};
 
             framebuffer.clear(Color::BLACK);
         }
+    }
+
+    #[test]
+    fn test_draw_image() {
+        let mut framebuffer = Framebuffer::new(20, 1);
+
+        let img_blue = Image::new(5, 1, vec![Color::BLUE; 5]).unwrap();
+        let img_transparent = Image::new(5, 1, vec![Color::TRANSPARENT; 5]).unwrap();
+
+        let half_visible = Color::new(255, 0, 255, 123);
+        let r = blend_channel(half_visible.r, Color::BLUE.r, half_visible.a);
+        let g = blend_channel(half_visible.g, Color::BLUE.g, half_visible.a);
+        let b = blend_channel(half_visible.b, Color::BLUE.b, half_visible.a);
+        let fusion_color = Color::new(r, g, b, 255);
+        let img_half_visible = Image::new(5, 1, vec![half_visible; 5]).unwrap();
+
+        assert_eq!(fusion_color, Color::new(123, 0, 255, 255));
+
+        framebuffer.draw_image(0, 0, &img_blue);
+        framebuffer.draw_image(5, 0, &img_transparent);
+        framebuffer.draw_image(10, 0, &img_blue);
+        framebuffer.draw_image(10, 0, &img_half_visible);
+        framebuffer.draw_image(19, 0, &img_blue);
+
+        for x in 0..20 {
+            match x {
+                0..=4 => assert_eq!(framebuffer.get_pixel(x, 0), Some(Color::BLUE)),
+                5..=9 => assert_eq!(framebuffer.get_pixel(x, 0), Some(Color::BLACK)),
+                10..=14 => assert_eq!(framebuffer.get_pixel(x, 0), Some(fusion_color)),
+                15..=18 => assert_eq!(framebuffer.get_pixel(x, 0), Some(Color::BLACK)),
+                19 => assert_eq!(framebuffer.get_pixel(x, 0), Some(Color::BLUE)),
+                _ => return,
+            }
+        }
+    }
+
+    fn blend_channel(src: u8, dst: u8, alpha: u8) -> u8 {
+        ((src as u32 * alpha as u32 + dst as u32 * (255 - alpha) as u32) / 255) as u8
     }
 
 }
