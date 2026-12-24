@@ -237,10 +237,10 @@ impl Framebuffer {
         ((src as u32 * alpha as u32 + dst as u32 * (255 - alpha) as u32) / 255) as u8
     }
 
-    pub fn draw_image(&mut self, x: u32, y: u32, image: &Image) {
-        for dy in 0..image.height() {
-            for dx in 0..image.width() {
-                if let Some(color) = image.get_pixel(dx, dy) {
+    pub fn draw_image(&mut self, x: i32, y: i32, image: &Image) {
+        for dy in 0..image.height() as i32 {
+            for dx in 0..image.width() as i32 {
+                if let Some(color) = image.get_pixel(dx as u32, dy as u32) {
                     if color.a == 0 {
                         continue;
                     }
@@ -248,17 +248,21 @@ impl Framebuffer {
                     let Some(px) = x.checked_add(dx) else { continue; };
                     let Some(py) = y.checked_add(dy) else { continue; };
 
+                    if px < 0 || py < 0 {
+                        continue;
+                    }
+
                     if color.a == 255 {
-                        self.set_pixel(px, py, color);
+                        self.set_pixel(px as u32, py as u32, color);
                     } else {
-                        let Some(dst_color) = self.get_pixel(px, py) else { continue; };
+                        let Some(dst_color) = self.get_pixel(px as u32, py as u32) else { continue; };
 
                         let r = Self::blend_channel(color.r, dst_color.r, color.a);
                         let g = Self::blend_channel(color.g, dst_color.g, color.a);
                         let b = Self::blend_channel(color.b, dst_color.b, color.a);
 
                         let res_color = Color::new(r as u8, g as u8, b as u8, 255);
-                        self.set_pixel(px, py, res_color);
+                        self.set_pixel(px as u32, py as u32, res_color);
                     }
                 }
             }
