@@ -269,5 +269,65 @@ impl Framebuffer {
         }
     }
 
+    pub fn draw_image_scaled(&mut self, x: i32, y: i32, image: &Image, scale_x: f32, scale_y: f32) {
+
+        if !scale_x.is_finite() || !scale_y.is_finite()
+            || scale_x <= 0.0 || scale_y <= 0.0 {
+            return;
+        }
+
+        let scaled_width = (image.width() as f64 * scale_x as f64).ceil();
+        let scaled_height = (image.height() as f64 * scale_y as f64).ceil();
+
+        if scaled_width > i32::MAX as f64 || scaled_height > i32::MAX as f64 {
+            return;
+        }
+
+        let scaled_width = scaled_width as i32;
+        let scaled_height = scaled_height as i32;
+
+        for dy in 0..scaled_height {
+            for dx in 0..scaled_width {
+                // Coordonnées dans l'image originale
+                let source_x = (dx as f64 / scale_x as f64) as u32;
+                let source_y = (dy as f64 / scale_y as f64) as u32;
+
+                let Some(color) = image.get_pixel(source_x, source_y) else {
+                    continue;
+                };
+
+                if color.a == 0 {
+                    continue;
+                }
+
+                let Some(px) = x.checked_add(dx) else {
+                    continue;
+                };
+
+                let Some(py) = y.checked_add(dy) else {
+                    continue;
+                };
+
+                if px < 0 || py < 0 {
+                    continue;
+                }
+
+                if color.a == 255 {
+                    self.set_pixel(px as u32, py as u32, color);
+                } else {
+                    let Some(dst_color) = self.get_pixel(px as u32, py as u32) else {
+                        continue;
+                    };
+
+                    let r = Self::blend_channel(color.r, dst_color.r, color.a);
+                    let g = Self::blend_channel(color.g, dst_color.g, color.a);
+                    let b = Self::blend_channel(color.b, dst_color.b, color.a);
+
+                    let result = Color::new(r, g, b, 255);
+                    self.set_pixel(px as u32, py as u32, result);
+                }
+            }
+        }
+    }
     
 }
