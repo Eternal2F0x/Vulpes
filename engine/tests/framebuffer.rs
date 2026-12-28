@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests {
 
-use vulpes_engine::rendering::{Color, Framebuffer, Image, framebuffer};
+use vulpes_engine::rendering::{Color, Framebuffer, Image};
 
     #[test]
     fn test_framebuffer_creation() {
