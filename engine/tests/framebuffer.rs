@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests {
 
-use vulpes_engine::rendering::{Color, Framebuffer, Image};
+use vulpes_engine::rendering::{Color, Framebuffer, Image, framebuffer};
 
     #[test]
     fn test_framebuffer_creation() {
@@ -314,4 +314,57 @@ use vulpes_engine::rendering::{Color, Framebuffer, Image};
         ((src as u32 * alpha as u32 + dst as u32 * (255 - alpha) as u32) / 255) as u8
     }
 
+    #[test]
+    fn test_draw_image_scaled() {
+        let mut framebuffer = Framebuffer::new(10, 10);
+
+        let img_2x2 = Image::new(2,2,vec![Color::RED, Color::GREEN, Color::BLUE, Color::YELLOW],).unwrap();
+
+        let mut pixels_4x4 = Vec::with_capacity(16);
+        for y in 0..4 {
+            for x in 0..4 {
+                if (x + y) % 2 == 0 {
+                    pixels_4x4.push(Color::RED);
+                } else {
+                    pixels_4x4.push(Color::BLUE);
+                }
+            }
+        }
+        let img_4x4 = Image::new(4, 4, pixels_4x4).unwrap();
+
+        for i in 0..3 {
+            match i {
+                0 => framebuffer.draw_image_scaled(1, 1, &img_2x2, 2.0, 2.0),
+                1 => framebuffer.draw_image_scaled(2, 2, &img_4x4, 0.5, 0.5),
+                2 => framebuffer.draw_image_scaled(-2, -2, &img_2x2, 2.0, 2.0),
+                _ => return,
+            }
+
+            for y in 0..framebuffer.height() {
+                for x in 0..framebuffer.width() {
+                    let expected = match i {
+                        0 => match (x, y) {
+                            (1..=2, 1..=2) => Color::RED,
+                            (3..=4, 1..=2) => Color::GREEN,
+                            (1..=2, 3..=4) => Color::BLUE,
+                            (3..=4, 3..=4) => Color::YELLOW,
+                            _ => Color::BLACK,
+                        },
+                        1 => match (x, y) {
+                            (2..=3, 2..=3) => Color::RED,
+                            _ => Color::BLACK,
+                        },
+                        2 => match (x, y) {
+                            (0..=1, 0..=1) => Color::YELLOW,
+                            _ => Color::BLACK,
+                        },
+                        _ => return,
+                    };
+
+                    assert_eq!(framebuffer.get_pixel(x, y), Some(expected));
+                }
+            }
+            framebuffer.clear(Color::BLACK);
+        }
+    }
 }

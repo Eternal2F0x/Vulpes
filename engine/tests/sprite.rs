@@ -52,4 +52,29 @@ use vulpes_engine::rendering::{Sprite, Framebuffer, Image, Color};
             }
         }
     }
+
+    #[test]
+    fn test_draw_scaled_sprite() {
+        let mut framebuffer = Framebuffer::new(10, 10);
+
+        let image = Image::new(2, 2, vec![Color::RED, Color::GREEN, Color::BLUE, Color::YELLOW],).unwrap();
+        let mut sprite = Sprite::new(2, 2, image);
+
+        sprite.set_scale(2.0, 2.0);
+        sprite.draw(&mut framebuffer);
+
+        for y in 0..framebuffer.height() {
+            for x in 0..framebuffer.width() {
+                let expected = match (x, y) {
+                    (2..=3, 2..=3) => Color::RED,
+                    (4..=5, 2..=3) => Color::GREEN,
+                    (2..=3, 4..=5) => Color::BLUE,
+                    (4..=5, 4..=5) => Color::YELLOW,
+                    _ => Color::BLACK,
+                };
+
+                assert_eq!(framebuffer.get_pixel(x, y), Some(expected));
+            }
+        }
+    }
 }
