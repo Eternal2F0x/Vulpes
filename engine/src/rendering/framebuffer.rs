@@ -26,6 +26,10 @@ impl Framebuffer {
         self.height
     }
 
+    pub fn pixels(&self) -> &[Color] {
+        &self.pixels
+    }
+
     fn get_index(&self, x: u32, y: u32) -> usize {
         (y as usize) * (self.width() as usize) + (x as usize)
     }
